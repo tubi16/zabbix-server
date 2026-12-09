@@ -542,7 +542,7 @@
         "spec": {
           "id": 4,
           "title": "Filesystem capacity",
-          "description": "Latest values per filesystem. Linux / and Windows C: appear first, followed by descending usage.",
+          "description": "Latest values per filesystem. Capacity requires filesystem discovery items. Linux / and Windows C: appear first.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -597,7 +597,7 @@
                           "filter": "$Host"
                         },
                         "item": {
-                          "filter": "/^(Disk (usage|free space|total space): .+|Disk Usage)$/"
+                          "filter": "/^(Disk (usage|used space|free space|total space): .+|Disk Usage)$/"
                         },
                         "itemTag": {
                           "filter": ""
@@ -656,7 +656,7 @@
                     "options": {
                       "source": "Field",
                       "format": "regexp",
-                      "regExp": "/Disk (?<Metric>usage|free space|total space): (?<Volume>.+)$/"
+                      "regExp": "/Disk (?<Metric>usage|used space|free space|total space): (?<Volume>.+)$/"
                     }
                   }
                 },
@@ -715,14 +715,16 @@
                       "indexByName": {
                         "Volume\\Metric": 0,
                         "usage": 1,
-                        "free space": 2,
-                        "total space": 3
+                        "free space": 3,
+                        "total space": 4,
+                        "used space": 2
                       },
                       "renameByName": {
                         "Volume\\Metric": "Volume",
                         "usage": "Usage",
                         "free space": "Free",
-                        "total space": "Total"
+                        "total space": "Total",
+                        "used space": "Used"
                       }
                     }
                   }
@@ -802,6 +804,18 @@
                   {
                     "matcher": {
                       "id": "byName",
+                      "options": "Used"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
                       "options": "Free"
                     },
                     "properties": [
@@ -833,8 +847,8 @@
         "kind": "Panel",
         "spec": {
           "id": 5,
-          "title": "Used Memory (%)",
-          "description": "Used RAM percentage: 100 minus available memory percentage.",
+          "title": "",
+          "description": "Gauge shows total / used RAM in GiB. Its fill represents the percentage used.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -856,58 +870,7 @@
                         },
                         "countTriggersBy": "",
                         "evaltype": "0",
-                        "functions": [
-                          {
-                            "added": true,
-                            "def": {
-                              "category": "Transform",
-                              "defaultParams": [
-                                100
-                              ],
-                              "name": "scale",
-                              "params": [
-                                {
-                                  "name": "factor",
-                                  "type": "float",
-                                  "options": [
-                                    100,
-                                    0.01,
-                                    10,
-                                    -1
-                                  ]
-                                }
-                              ]
-                            },
-                            "params": [
-                              "-1"
-                            ],
-                            "text": "scale(-1)"
-                          },
-                          {
-                            "added": true,
-                            "def": {
-                              "category": "Transform",
-                              "defaultParams": [
-                                100
-                              ],
-                              "name": "offset",
-                              "params": [
-                                {
-                                  "name": "delta",
-                                  "type": "float",
-                                  "options": [
-                                    -100,
-                                    100
-                                  ]
-                                }
-                              ]
-                            },
-                            "params": [
-                              "100"
-                            ],
-                            "text": "offset(100)"
-                          }
-                        ],
+                        "functions": [],
                         "group": {
                           "filter": "$Group"
                         },
@@ -915,7 +878,7 @@
                           "filter": "$Host"
                         },
                         "item": {
-                          "filter": "Available Memory"
+                          "filter": "RAM gauge summary"
                         },
                         "itemTag": {
                           "filter": ""
@@ -934,8 +897,8 @@
                         "proxy": {
                           "filter": ""
                         },
-                        "queryType": "0",
-                        "resultFormat": "time_series",
+                        "queryType": "2",
+                        "resultFormat": "table",
                         "schema": 13,
                         "table": {
                           "skipEmptyValues": false
@@ -954,7 +917,57 @@
                   }
                 }
               ],
-              "transformations": [],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "extractFields",
+                  "spec": {
+                    "options": {
+                      "source": "Last value",
+                      "format": "json",
+                      "replace": true
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "configFromData",
+                  "spec": {
+                    "options": {
+                      "configRefId": "A",
+                      "applyTo": {
+                        "id": "byName",
+                        "options": "Percent"
+                      },
+                      "mappings": [
+                        {
+                          "fieldName": "Percent",
+                          "handlerKey": "mappings.value",
+                          "reducerId": "allValues"
+                        },
+                        {
+                          "fieldName": "Capacity",
+                          "handlerKey": "mappings.text",
+                          "reducerId": "allValues"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "filterFieldsByName",
+                  "spec": {
+                    "options": {
+                      "include": {
+                        "names": [
+                          "Percent"
+                        ]
+                      }
+                    }
+                  }
+                }
+              ],
               "queryOptions": {}
             }
           },
@@ -988,8 +1001,8 @@
                 "showThresholdLabels": false,
                 "showThresholdMarkers": true,
                 "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
+                "sparkline": false,
+                "textMode": "value_and_name"
               },
               "fieldConfig": {
                 "defaults": {
@@ -1011,8 +1024,9 @@
                   },
                   "unit": "percent",
                   "min": 0,
-                  "max": 100,
-                  "displayName": "Used RAM"
+                  "displayName": "Used RAM",
+                  "decimals": 1,
+                  "max": 100
                 },
                 "overrides": []
               }
