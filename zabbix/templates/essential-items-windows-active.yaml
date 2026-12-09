@@ -87,6 +87,28 @@ zabbix_export:
       description: Legacy single-drive item retained disabled for history. Use filesystem discovery.
       type: ZABBIX_ACTIVE
       status: DISABLED
+    - uuid: e153f2c65eab4e0990db42a78656f465
+      name: Total RAM capacity
+      key: vm.memory.size[total]
+      delay: 1m
+      units: B
+      type: ZABBIX_ACTIVE
+    - uuid: e1da8adf64ab483895ca4a6d7416f92c
+      name: RAM gauge summary
+      key: memory.gauge.summary
+      type: CALCULATED
+      delay: 1m
+      value_type: TEXT
+      trends: '0'
+      params: 'concat("{\"Percent\":",round(100-last(//vm.memory.size[pavailable]),1),",\"Capacity\":\"",round(last(//vm.memory.size[total])/1073741824,1),"/",round(last(//memory.used.bytes)/1073741824,1)," GiB\"}")'
+    - uuid: cffca5cb8fc44027981880e802e61626
+      name: Used RAM bytes
+      key: memory.used.bytes
+      type: CALCULATED
+      delay: 1m
+      value_type: FLOAT
+      units: B
+      params: last(//vm.memory.size[total])*(100-last(//vm.memory.size[pavailable]))/100
     - uuid: 7f848cb0b4634e498ecf92ffe5ecf686
       name: Available Memory
       key: vm.memory.size[pavailable]
@@ -255,6 +277,12 @@ zabbix_export:
                   value: storage
                 - tag: filesystem
                   value: '{#FSNAME}'
+          type: ZABBIX_ACTIVE
+        - uuid: da8c817477294bc3bd797b5be72f8220
+          name: 'Disk used space: {#FSNAME}'
+          key: vfs.fs.size["{#FSNAME}",used]
+          delay: 1m
+          units: B
           type: ZABBIX_ACTIVE
         - uuid: c02b99134d3c459fac453b4550ecdc1e
           name: 'Disk free space: {#FSNAME}'

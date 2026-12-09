@@ -31,9 +31,10 @@ class StorageTemplateTests(unittest.TestCase):
                 rules = [r for r in template['discovery_rules'] if r['key'] == 'vfs.fs.discovery']
                 self.assertEqual(len(rules), 1)
                 prototypes = rules[0]['item_prototypes']
-                self.assertEqual(len(prototypes), 3)
+                self.assertEqual(len(prototypes), 4)
                 self.assertEqual({p['key'] for p in prototypes}, {
-                    'vfs.fs.size["{#FSNAME}",pused]', 'vfs.fs.size["{#FSNAME}",free]', 'vfs.fs.size["{#FSNAME}",total]'})
+                    'vfs.fs.size["{#FSNAME}",pused]', 'vfs.fs.size["{#FSNAME}",used]',
+                    'vfs.fs.size["{#FSNAME}",free]', 'vfs.fs.size["{#FSNAME}",total]'})
                 trigger = prototypes[0]['trigger_prototypes'][0]
                 self.assertNotIn('triggers', prototypes[0])
                 self.assertIn('{$DISK.USED.HIGH:"{#FSNAME}"}', trigger['expression'])
